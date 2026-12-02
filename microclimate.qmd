@@ -1,4 +1,143 @@
 ---
 title: "Microclimate"
 ---
-Hourly microclimate at Punta de la Banya modelled with NicheMapR. This page compares four microhabitats: the soil surface and 10 cm underground, each in full sun and in shade.
+
+```{r setup, warning = FALSE, message = FALSE}
+#| code-summary: "R setup"
+
+# packages
+library(tidyverse)
+library(NicheMapR)
+```
+
+## Overview
+
+The body temperature and activity of an ectotherm depend on the thermal environment it can reach. Here we model the hourly microclimate at Punta de la Banya (Ebro Delta) with NicheMapR and compare four microhabitats: the soil surface and 10 cm underground, each in full sun and in shade. These series are the input of the [ectotherm model](ectotherm.qmd).
+
+## Microclimate model
+
+Below we run the microclimate model with `micro_global()` at the coordinates of Punta de la Banya. We simulate one day per month for one year over sandy soil, with minimum shade of 0% (sun) and maximum shade of 50% (shade), since the dune shrubs do not block all the incident light. The reference height is 5 cm, the height of the tortoise.
+
+```{r run-microclimate}
+#| eval: false
+#| code-summary: "Run the microclimate model"
+
+## Note: This code chunk is not evaluated as it takes a long time to run and
+## needs the global climate data of NicheMapR, which are too large for this
+## repository. The same code can be run locally to reproduce the results and
+## the output is stored in the `data/micro_global.rds` file.
+
+
+longlat <- c(0.66, 40.58) #Punta de la Banya
+
+micro <- micro_global(
+  loc          = longlat, #Coordenades 
+  timeinterval = 12,      # Dies que s'agafen per any, amb 12 s'agafa 1 dia de cada mes. Per la DEB caldra fer amb 365 dies.
+  nyears       = 1,       # Nombre d'anys que es simulen. Per la DEB necessitarem augmentar-lo. 
+  soiltype     = 1,       # Tipus de soil. 1 equival a sorra. 
+  REFL         = 0.25,    # pale sand reflectance
+  DEP          = c(0, 2.5, 5, 10, 15, 20, 30, 50, 100, 200), #Profunditats (en cm) que es simulen per soil i shadsoil.
+  minshade     = 0,       #Mínim d'ombra que hi ha en l'habitat
+  maxshade     = 50,      #Màxim d'ombra qye hi ha. Diem que es 50 peruquè hi ha vegetacioó (dune shrubs) que no tapa tota la llum incident. 
+  Usrhyt       = 0.05,    # tortoise height (m)
+  runmoist     = 1        # soil moisture on
+)
+
+saveRDS(micro, "data/micro_global.rds")
+```
+
+```{r load-microclimate}
+#| code-summary: "Load the saved microclimate output"
+
+micro <- readRDS("data/micro_global.rds")
+```
+
+## Daily temperature cycle
+
+Below we extract the hourly temperature of the four microhabitats from the model output: air temperature at 5 cm (`TALOC`) for the surface, and soil temperature at 10 cm (`D10cm`) for the underground. We then plot the daily cycle of the simulated day closest to the one we choose.
+
+```{r microclimate-process}
+#| code-summary: "Extract the four microhabitat series"
+
+micro_series <- bind_rows(
+  as_tibble(micro$metout) |>
+    transmute(doy = DOY, hour = TIME / 60, temp = TALOC,
+              depth = "Surface", shade = "Sun"),
+  as_tibble(micro$shadmet) |>
+    transmute(doy = DOY, hour = TIME / 60, temp = TALOC,
+              depth = "Surface", shade = "Shade"),
+  as_tibble(micro$soil) |>
+    transmute(doy = DOY, hour = TIME / 60, temp = D10cm,
+              depth = "10 cm underground", shade = "Sun"),
+  as_tibble(micro$shadsoil) |>
+    transmute(doy = DOY, hour = TIME / 60, temp = D10cm,
+              depth = "10 cm underground", shade = "Shade")
+) |>
+  mutate(depth = factor(depth, levels = c("Surface", "10 cm underground")))
+
+# day to plot: the simulated day closest to the target day of the year
+target_doy <- 300
+doy_plot <- unique(micro_series$doy)[
+  which.min(abs(unique(micro_series$doy) - target_doy))
+]
+```
+
+```{r microclimate-plot}
+#| code-summary: "Plot the daily temperature cycle"
+#| fig-align: "center"
+#| fig-width: 7
+#| fig-height: 4
+#| fig-cap: "Hourly temperature in the sun and in the shade at the soil surface (air at 5 cm) and at 10 cm underground at Punta de la Banya."
+
+fig_micro <- micro_series |>
+  filter(doy == doy_plot) |>
+  ggplot(aes(x = hour, y = temp, color = shade)) +
+  geom_line(linewidth = 1) +
+  facet_wrap(~depth) +
+  scale_color_manual(
+    name = NULL,
+    values = c("Sun" = "darkorange", "Shade" = "steelblue")
+  ) +
+  scale_x_continuous(breaks = seq(0, 24, 6)) +
+  theme_classic() +
+  labs(x = "Hour of the day", y = "Temperature (°C)")
+fig_micro
+```
+
+The figure shows day `{r} doy_plot` of the year. Underground temperatures vary much less than at the surface, and their peak is delayed.
+
+## Seasonal variation
+
+Below we plot the daily temperature cycle of the simulated day of each month (around the 15th) in the four microhabitats, to see how temperatures change throughout the year.
+
+```{r microclimate-monthly-plot}
+#| code-summary: "Plot the daily cycle of each month"
+#| fig-align: "center"
+#| fig-width: 9
+#| fig-height: 7
+#| fig-cap: "Hourly temperature of the simulated day of each month (around the 15th) in the sun and in the shade, at the soil surface (air at 5 cm) and at 10 cm underground at Punta de la Banya."
+
+fig_micro_months <- micro_series |>
+  mutate(
+    month = month.abb[as.integer(
+      format(as.Date(doy - 1, origin = "2001-01-01"), "%m")
+    )],
+    month = factor(month, levels = month.abb)
+  ) |>
+  ggplot(aes(x = hour, y = temp, color = shade, linetype = depth)) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~month, ncol = 4) +
+  scale_color_manual(
+    name = NULL,
+    values = c("Sun" = "darkorange", "Shade" = "steelblue")
+  ) +
+  scale_linetype_manual(
+    name = NULL,
+    values = c("Surface" = "solid", "10 cm underground" = "dashed")
+  ) +
+  scale_x_continuous(breaks = seq(0, 24, 6)) +
+  theme_classic() +
+  theme(legend.position = "bottom") +
+  labs(x = "Hour of the day", y = "Temperature (°C)")
+fig_micro_months
+```
