@@ -12,6 +12,8 @@ website:
         text: Microclimate
       - href: ectotherm.qmd
         text: Ectotherm model
+      - href: deb.qmd
+        text: Dynamic Energy Bugdet model
     right:
       - icon: github
         href: https://github.com/hugomnzz/tortoise-punta-banya

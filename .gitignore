@@ -53,3 +53,7 @@ src/*.dll
 
 /.quarto/
 **/*.quarto_ipynb
+
+#Model DEB
+data/allStat.mat
+data/allStat.Rda

@@ -1,16 +1,40 @@
 ---
-title: "Start Here"
+title: "Hermann's tortoise at Punta de la Banya"
+subtitle: "Mechanistic modelling of *Testudo hermanni* in the Ebro Delta"
 ---
 
-## Overview
+Hermann's tortoise (*Testudo hermanni*) is a Mediterranean land tortoise. This
+project, part of a Biology Final Degree Project, studies the population
+introduced at Punta de la Banya (Ebro Delta, Catalonia).
 
-This project studies how temperature affects *Testudo hermanni* and whether the population introduced at Punta de la Banya (Ebro Delta) can survive there in the long term. It combines measurements of metabolic rate at different temperatures with microclimate and body temperature models.
+The final aim is to assess whether this population can be viable. To address
+this question, we use the R package NicheMapR to link the local climate with
+the body temperature, activity and energy budget of the animal.
 
-## Pages
+## Workflow
 
-- [Microclimate](microclimate.qmd): modelled temperatures at the site, on the surface and underground, in sun and in shade.
-- [Ectotherm model](ectotherm.qmd): body temperature and activity of the tortoise.
+The project is built in three connected steps. First, we use a
+[microclimate model](microclimate.qmd) to estimate the conditions that a
+tortoise experiences near the ground, based on monthly average climate data.
 
-## Data
+Next, these conditions feed an [ectotherm model](ectotherm.qmd), which
+calculates body temperature, water loss and the hours available for basking and
+foraging. At this stage, several parameters are still provisional.
 
-The `data/` folder contains small processed datasets and saved model results (`.rds`). Raw climate data used by the models are not stored in this repository because of their size.
+Finally, a [Dynamic Energy Budget model](deb.qmd) describes how the tortoise
+uses the energy from its food to grow and reproduce. For now, it has only been
+run at a constant temperature with unlimited food, so connecting it with the
+climate of Punta de la Banya is the next challenge.
+
+## Study site
+
+Punta de la Banya is a sandy peninsula at the southern end of the Ebro Delta.
+The simulations use the coordinates 40.58 ºN, 0.66 ºE.
+
+## Next steps
+
+- Replace provisional parameters with data for *T. hermanni*.
+- Run the energy budget model with the climate of Punta de la Banya.
+- Gather survival information to evaluate population viability.
+
+*This is a work in progress, and the results are preliminary.*

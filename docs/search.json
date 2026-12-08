@@ -39,34 +39,97 @@
     "href": "ectotherm.html",
     "title": "Ectotherm model",
     "section": "",
-    "text": "Estimation of the body temperature and activity patterns of Testudo hermanni at Punta de la Banya using an ectotherm model (NicheMapR)."
+    "text": "Tortoises are ectotherms: their body temperature depends largely on the environment and on how they use it. Here we use the NicheMapR ectotherm model to estimate body temperature, activity and water loss of Testudo hermanni at Punta de la Banya, using the microclimate obtained previously."
+  },
+  {
+    "objectID": "ectotherm.html#model-setup",
+    "href": "ectotherm.html#model-setup",
+    "title": "Ectotherm model",
+    "section": "Model setup",
+    "text": "Model setup\nWe simulate an adult female of 600 g, represented as an ellipsoid. The animal is active during the day and can regulate its temperature by seeking shade, changing its orientation to the sun or using a retreat 2.5 to 20 cm deep. Its preferred body temperature is 30 ºC (Vujović et al. 2023), and foraging is only possible between 20 and 34 ºC.\n\n\nShow code\nlibrary(NicheMapR)\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(ggplot2)\n\n# Microclimate created in the microclimate page\nmicro  &lt;- readRDS(\"data/micro_global.rds\")\nmetout &lt;- as.data.frame(micro$metout)\n\n# LIT = provisional value, to be replaced with real data\necto &lt;- ectotherm(\n  # Body size, shape and surface\n  Ww_g = 600, shape = 2, shape_b = 0.5, shape_c = 0.75,   # LIT\n  pct_cond = 30, rho_body = 1000,                         # LIT\n  alpha_max = 0.85, alpha_min = 0.85,                     # LIT\n  # Thermal thresholds (ºC)\n  T_pref = 30, T_F_max = 34, T_F_min = 20,                # LIT\n  T_B_min = 15, T_RB_min = 12, CT_max = 40, CT_min = 2,   # LIT\n  # Water loss and resting metabolism (lizard values)\n  pct_wet = 0.1, pct_eyes = 0.03,                         # LIT\n  M_1 = 0.013, M_2 = 0.8, M_3 = 0.038,                    # LIT\n  # Behaviour\n  diurn = 1, nocturn = 0, crepus = 0,\n  shade_seek = 1, burrow = 1, shdburrow = 1,\n  mindepth = 2, maxdepth = 6, climb = 0, postur = 1,      # depths: LIT\n  minshades = rep(micro$minshade, each = 24),\n  maxshades = rep(micro$maxshade, each = 24)\n)\n\nenviron &lt;- as.data.frame(ecto$environ)\nmasbal  &lt;- as.data.frame(ecto$masbal)\n\nstate_colours &lt;- c(\"night\" = \"grey25\", \"retreat\" = \"grey75\",\n                   \"basking\" = \"orange\", \"foraging\" = \"forestgreen\")\n\ntb_data &lt;- environ %&gt;%\n  mutate(\n    month = factor(rep(1:12, each = 24), levels = 1:12, labels = month.abb),\n    hour  = rep(0:23, times = 12),\n    state = case_when(\n      metout$ZEN &gt;= 90 ~ \"night\",     # sun below the horizon\n      ACT == 2         ~ \"foraging\",\n      ACT == 1         ~ \"basking\",\n      TRUE             ~ \"retreat\"\n    ),\n    state = factor(state, levels = names(state_colours))\n  )"
+  },
+  {
+    "objectID": "ectotherm.html#body-temperature",
+    "href": "ectotherm.html#body-temperature",
+    "title": "Ectotherm model",
+    "section": "Body temperature",
+    "text": "Body temperature\nThe model calculates body temperature every hour for an average day of each month. In Figure 1, colours show what the tortoise is doing and dashed lines mark the minimum foraging, preferred and maximum foraging temperatures.\n\n\nShow code\nggplot(tb_data, aes(x = hour, y = TC)) +\n  geom_hline(yintercept = c(20, 30, 34), linetype = \"dashed\", colour = \"grey40\") +\n  geom_line(colour = \"grey30\", linewidth = 0.3) +\n  geom_point(aes(colour = state), size = 1.8) +\n  scale_colour_manual(values = state_colours, name = NULL) +\n  facet_wrap(~ month, ncol = 4) +\n  labs(x = \"Hour of day\", y = \"Body temperature (ºC)\") +\n  theme_bw()\n\n\n\n\n\n\n\n\nFigure 1: Hourly body temperature and activity state in each month."
+  },
+  {
+    "objectID": "ectotherm.html#activity-patterns",
+    "href": "ectotherm.html#activity-patterns",
+    "title": "Ectotherm model",
+    "section": "Activity patterns",
+    "text": "Activity patterns\nActivity determines when the tortoise can feed, which links this model with its energy budget. Figure 2 shows when each behaviour takes place during the year and how many hours per day are spent basking and foraging.\n\nShow code\nggplot(tb_data, aes(x = DOY, y = hour, fill = state)) +\n  geom_tile(width = 30) +\n  scale_fill_manual(values = state_colours, name = NULL) +\n  labs(x = \"Day of year\", y = \"Hour of day\") +\n  theme_bw() +\n  theme(legend.position = \"bottom\")\n\nactivity &lt;- tb_data %&gt;%\n  group_by(month) %&gt;%\n  summarise(foraging = sum(ACT == 2),\n            basking  = sum(ACT == 1)) %&gt;%\n  pivot_longer(c(foraging, basking), names_to = \"activity\", values_to = \"hours\")\n\nggplot(activity, aes(x = month, y = hours, fill = activity)) +\n  geom_col() +\n  scale_fill_manual(values = state_colours, name = NULL) +\n  labs(x = NULL, y = \"Hours per day\") +\n  theme_bw() +\n  theme(legend.position = \"bottom\")\n\n\n\n\n\n\n\n\n\n\n\n\n(a) Activity window\n\n\n\n\n\n\n\n\n\n\n\n(b) Daily hours of activity\n\n\n\n\n\n\n\nFigure 2: Activity of T. hermanni through the year."
+  },
+  {
+    "objectID": "ectotherm.html#water-loss",
+    "href": "ectotherm.html#water-loss",
+    "title": "Ectotherm model",
+    "section": "Water loss",
+    "text": "Water loss\nFinally, the model estimates how much water is lost through breathing, the skin and the eyes. Figure 3 compares these pathways across months.\n\n\nShow code\nmasbal$month &lt;- tb_data$month\n\nwater &lt;- masbal %&gt;%\n  group_by(month) %&gt;%\n  summarise(respiratory = sum(H2OResp_g),\n            cutaneous   = sum(H2OCut_g),\n            ocular      = sum(H2OEye_g)) %&gt;%\n  pivot_longer(-month, names_to = \"pathway\", values_to = \"water_g\")\n\nggplot(water, aes(x = month, y = water_g, fill = pathway)) +\n  geom_col() +\n  scale_fill_viridis_d(name = NULL) +\n  labs(x = NULL, y = \"Water loss (g/day)\") +\n  theme_bw()\n\n\n\n\n\n\n\n\nFigure 3: Daily water loss by pathway in each month."
+  },
+  {
+    "objectID": "ectotherm.html#limitations",
+    "href": "ectotherm.html#limitations",
+    "title": "Ectotherm model",
+    "section": "Limitations",
+    "text": "Limitations\nThese results are preliminary. Several parameters are provisional, resting metabolism uses lizard values, and the monthly average climate does not represent extreme days."
+  },
+  {
+    "objectID": "deb.html",
+    "href": "deb.html",
+    "title": "Dynamic Energy Budget model",
+    "section": "",
+    "text": "A Dynamic Energy Budget (DEB) model describes how an animal obtains energy from food and how it uses it for maintenance, growth, maturation and reproduction. Here we apply it to Testudo hermanni, following the NicheMapR DEB tutorial (Kearney)."
+  },
+  {
+    "objectID": "deb.html#model-setup",
+    "href": "deb.html#model-setup",
+    "title": "Dynamic Energy Budget model",
+    "section": "Model setup",
+    "text": "Model setup\nThe parameters come from the Add-my-Pet collection. As a first test, we simulate 30 years from birth at a constant body temperature of 24 ºC with unlimited food. This scenario does not yet include the climate of Punta de la Banya, but it provides a reference to compare with later.\n\n\nShow code\nlibrary(R.matlab)\nlibrary(NicheMapR)\n\n# The conversion from .mat to .Rda is slow and only runs the first time\nif (!file.exists(\"data/allStat.Rda\")) {\n  allStat &lt;- readMat(\"data/allStat.mat\")\n  save(allStat, file = \"data/allStat.Rda\")\n}\nload(\"data/allStat.Rda\")\n\n# Extract the parameters of T. hermanni\nspecies_list &lt;- unlist(labels(allStat$allStat))\nposition     &lt;- which(species_list == \"Testudo.hermanni\")\npar_names    &lt;- unlist(labels(allStat$allStat[[position]]))\n\nfor (i in 1:length(par_names)) {\n  assign(par_names[i], unlist(allStat$allStat[[position]][i]))\n}\n\n# Shape factor, estimated from the maximum length in Add-my-Pet (18.24 cm)\ndel.M &lt;- as.numeric(L.i) / 18.24"
+  },
+  {
+    "objectID": "deb.html#growth-and-reproduction",
+    "href": "deb.html#growth-and-reproduction",
+    "title": "Dynamic Energy Budget model",
+    "section": "Growth and reproduction",
+    "text": "Growth and reproduction\nThe simulation (Figure 1) shows fast growth in young animals that gradually slows down. Maturity is reached at around 11 years (second dashed line). After that, the saw-tooth pattern in the mass panel reflects energy being stored for reproduction and released at each clutch. By year 30, the tortoise reaches about 17 cm and 2.2 kg.\n\n\nShow code\nn_days &lt;- 365 * 30\n\ndeb &lt;- rundeb(\n  allstat     = allStat,\n  species     = \"Testudo.hermanni\",\n  ndays       = n_days,\n  div         = 1,\n  Tbs         = rep(24, n_days),\n  Xs          = rep(100, n_days),\n  start.stage = 1,       # starts at birth\n  clutchsize  = 7,       # provisional value\n  mass.unit   = \"g\",\n  length.unit = \"cm\",\n  plot        = 1\n)\n\n\n\n\n\n\n\n\nFigure 1: DEB predictions at 24 ºC and unlimited food: wet mass, length, food intake and respiration."
+  },
+  {
+    "objectID": "deb.html#limitations",
+    "href": "deb.html#limitations",
+    "title": "Dynamic Energy Budget model",
+    "section": "Limitations",
+    "text": "Limitations\nThese results describe ideal conditions and should not be read as a prediction for the wild population. The parameters are defined for the species as a whole, some of the underlying data are guesses, and the shape factor and clutch size are provisional. The adult mass may be high for the western subspecies, and the respiration units still need to be checked."
   },
   {
     "objectID": "index.html",
     "href": "index.html",
-    "title": "Start Here",
+    "title": "Hermann’s tortoise at Punta de la Banya",
     "section": "",
-    "text": "This project studies how temperature affects Testudo hermanni and whether the population introduced at Punta de la Banya (Ebro Delta) can survive there in the long term. It combines measurements of metabolic rate at different temperatures with microclimate and body temperature models."
+    "text": "Hermann’s tortoise (Testudo hermanni) is a Mediterranean land tortoise. This project, part of a Biology Final Degree Project, studies the population introduced at Punta de la Banya (Ebro Delta, Catalonia).\nThe final aim is to assess whether this population can be viable. To address this question, we use the R package NicheMapR to link the local climate with the body temperature, activity and energy budget of the animal."
   },
   {
-    "objectID": "index.html#overview",
-    "href": "index.html#overview",
-    "title": "Start Here",
-    "section": "",
-    "text": "This project studies how temperature affects Testudo hermanni and whether the population introduced at Punta de la Banya (Ebro Delta) can survive there in the long term. It combines measurements of metabolic rate at different temperatures with microclimate and body temperature models."
+    "objectID": "index.html#workflow",
+    "href": "index.html#workflow",
+    "title": "Hermann’s tortoise at Punta de la Banya",
+    "section": "Workflow",
+    "text": "Workflow\nThe project is built in three connected steps. First, we use a microclimate model to estimate the conditions that a tortoise experiences near the ground, based on monthly average climate data.\nNext, these conditions feed an ectotherm model, which calculates body temperature, water loss and the hours available for basking and foraging. At this stage, several parameters are still provisional.\nFinally, a Dynamic Energy Budget model describes how the tortoise uses the energy from its food to grow and reproduce. For now, it has only been run at a constant temperature with unlimited food, so connecting it with the climate of Punta de la Banya is the next challenge."
   },
   {
-    "objectID": "index.html#pages",
-    "href": "index.html#pages",
-    "title": "Start Here",
-    "section": "Pages",
-    "text": "Pages\n\nMicroclimate: modelled temperatures at the site, on the surface and underground, in sun and in shade.\nEctotherm model: body temperature and activity of the tortoise."
+    "objectID": "index.html#study-site",
+    "href": "index.html#study-site",
+    "title": "Hermann’s tortoise at Punta de la Banya",
+    "section": "Study site",
+    "text": "Study site\nPunta de la Banya is a sandy peninsula at the southern end of the Ebro Delta. The simulations use the coordinates 40.58 ºN, 0.66 ºE."
   },
   {
-    "objectID": "index.html#data",
-    "href": "index.html#data",
-    "title": "Start Here",
-    "section": "Data",
-    "text": "Data\nThe data/ folder contains small processed datasets and saved model results (.rds). Raw climate data used by the models are not stored in this repository because of their size."
+    "objectID": "index.html#next-steps",
+    "href": "index.html#next-steps",
+    "title": "Hermann’s tortoise at Punta de la Banya",
+    "section": "Next steps",
+    "text": "Next steps\n\nReplace provisional parameters with data for T. hermanni.\nRun the energy budget model with the climate of Punta de la Banya.\nGather survival information to evaluate population viability.\n\nThis is a work in progress, and the results are preliminary."
   }
 ]

@@ -1,0 +1,84 @@
+---
+title: "Dynamic Energy Budget model"
+format:
+  html:
+    code-fold: true
+    code-summary: "Show code"
+---
+
+A Dynamic Energy Budget (DEB) model describes how an animal obtains energy from
+food and how it uses it for maintenance, growth, maturation and reproduction.
+Here we apply it to *Testudo hermanni*, following the NicheMapR DEB tutorial
+(Kearney).
+
+## Model setup
+
+The parameters come from the Add-my-Pet collection. As a first test, we
+simulate 30 years from birth at a constant body temperature of 24 ºC with
+unlimited food. This scenario does not yet include the climate of Punta de la
+Banya, but it provides a reference to compare with later.
+
+```{r}
+#| label: deb-parameters
+#| message: false
+library(R.matlab)
+library(NicheMapR)
+
+# The conversion from .mat to .Rda is slow and only runs the first time
+if (!file.exists("data/allStat.Rda")) {
+  allStat <- readMat("data/allStat.mat")
+  save(allStat, file = "data/allStat.Rda")
+}
+load("data/allStat.Rda")
+
+# Extract the parameters of T. hermanni
+species_list <- unlist(labels(allStat$allStat))
+position     <- which(species_list == "Testudo.hermanni")
+par_names    <- unlist(labels(allStat$allStat[[position]]))
+
+for (i in 1:length(par_names)) {
+  assign(par_names[i], unlist(allStat$allStat[[position]][i]))
+}
+
+# Shape factor, estimated from the maximum length in Add-my-Pet (18.24 cm)
+del.M <- as.numeric(L.i) / 18.24
+```
+
+## Growth and reproduction
+
+The simulation (@fig-deb) shows fast growth in young animals that gradually
+slows down. Maturity is reached at around 11 years (second dashed line). After
+that, the saw-tooth pattern in the mass panel reflects energy being stored for
+reproduction and released at each clutch. By year 30, the tortoise reaches
+about 17 cm and 2.2 kg.
+
+```{r}
+#| label: fig-deb
+#| fig-cap: "DEB predictions at 24 ºC and unlimited food: wet mass, length, food intake and respiration."
+#| fig-width: 12
+#| fig-height: 7
+#| results: hide
+n_days <- 365 * 30
+
+deb <- rundeb(
+  allstat     = allStat,
+  species     = "Testudo.hermanni",
+  ndays       = n_days,
+  div         = 1,
+  Tbs         = rep(24, n_days),
+  Xs          = rep(100, n_days),
+  start.stage = 1,       # starts at birth
+  clutchsize  = 7,       # provisional value
+  mass.unit   = "g",
+  length.unit = "cm",
+  plot        = 1
+)
+```
+
+## Limitations
+
+These results describe ideal conditions and should not be read as a prediction
+for the wild population. The parameters are defined for the species as a whole,
+some of the underlying data are guesses, and the shape factor and clutch size
+are provisional. The adult mass may be high for the western subspecies, and the
+respiration units still need to be checked.

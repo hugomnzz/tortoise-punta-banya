@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Start Here – Hermann’s tortoise at Punta de la Banya</title>
+<title>Hermann’s tortoise at Punta de la Banya</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -141,6 +141,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="nav-link" href="./ectotherm.html"> 
 <span class="menu-text">Ectotherm model</span></a>
   </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./deb.html"> 
+<span class="menu-text">Dynamic Energy Bugdet model</span></a>
+  </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item compact">
@@ -165,9 +169,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#overview" id="toc-overview" class="nav-link active" data-scroll-target="#overview">Overview</a></li>
-  <li><a href="#pages" id="toc-pages" class="nav-link" data-scroll-target="#pages">Pages</a></li>
-  <li><a href="#data" id="toc-data" class="nav-link" data-scroll-target="#data">Data</a></li>
+  <li><a href="#workflow" id="toc-workflow" class="nav-link active" data-scroll-target="#workflow">Workflow</a></li>
+  <li><a href="#study-site" id="toc-study-site" class="nav-link" data-scroll-target="#study-site">Study site</a></li>
+  <li><a href="#next-steps" id="toc-next-steps" class="nav-link" data-scroll-target="#next-steps">Next steps</a></li>
   </ul>
 </nav>
     </div>
@@ -176,7 +180,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">Start Here</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">Hermann’s tortoise at Punta de la Banya</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<p class="subtitle lead">Mechanistic modelling of <em>Testudo hermanni</em> in the Ebro Delta</p>
 </div>
 
 
@@ -193,20 +198,26 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<section id="overview" class="level2">
-<h2 class="anchored" data-anchor-id="overview">Overview</h2>
-<p>This project studies how temperature affects <em>Testudo hermanni</em> and whether the population introduced at Punta de la Banya (Ebro Delta) can survive there in the long term. It combines measurements of metabolic rate at different temperatures with microclimate and body temperature models.</p>
+<p>Hermann’s tortoise (<em>Testudo hermanni</em>) is a Mediterranean land tortoise. This project, part of a Biology Final Degree Project, studies the population introduced at Punta de la Banya (Ebro Delta, Catalonia).</p>
+<p>The final aim is to assess whether this population can be viable. To address this question, we use the R package NicheMapR to link the local climate with the body temperature, activity and energy budget of the animal.</p>
+<section id="workflow" class="level2">
+<h2 class="anchored" data-anchor-id="workflow">Workflow</h2>
+<p>The project is built in three connected steps. First, we use a <a href="./microclimate.html">microclimate model</a> to estimate the conditions that a tortoise experiences near the ground, based on monthly average climate data.</p>
+<p>Next, these conditions feed an <a href="./ectotherm.html">ectotherm model</a>, which calculates body temperature, water loss and the hours available for basking and foraging. At this stage, several parameters are still provisional.</p>
+<p>Finally, a <a href="./deb.html">Dynamic Energy Budget model</a> describes how the tortoise uses the energy from its food to grow and reproduce. For now, it has only been run at a constant temperature with unlimited food, so connecting it with the climate of Punta de la Banya is the next challenge.</p>
 </section>
-<section id="pages" class="level2">
-<h2 class="anchored" data-anchor-id="pages">Pages</h2>
+<section id="study-site" class="level2">
+<h2 class="anchored" data-anchor-id="study-site">Study site</h2>
+<p>Punta de la Banya is a sandy peninsula at the southern end of the Ebro Delta. The simulations use the coordinates 40.58 ºN, 0.66 ºE.</p>
+</section>
+<section id="next-steps" class="level2">
+<h2 class="anchored" data-anchor-id="next-steps">Next steps</h2>
 <ul>
-<li><a href="./microclimate.html">Microclimate</a>: modelled temperatures at the site, on the surface and underground, in sun and in shade.</li>
-<li><a href="./ectotherm.html">Ectotherm model</a>: body temperature and activity of the tortoise.</li>
+<li>Replace provisional parameters with data for <em>T. hermanni</em>.</li>
+<li>Run the energy budget model with the climate of Punta de la Banya.</li>
+<li>Gather survival information to evaluate population viability.</li>
 </ul>
-</section>
-<section id="data" class="level2">
-<h2 class="anchored" data-anchor-id="data">Data</h2>
-<p>The <code>data/</code> folder contains small processed datasets and saved model results (<code>.rds</code>). Raw climate data used by the models are not stored in this repository because of their size.</p>
+<p><em>This is a work in progress, and the results are preliminary.</em></p>
 
 
 <!-- -->
@@ -742,21 +753,45 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Start Here"</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">## Overview</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>This project studies how temperature affects *Testudo hermanni* and whether the population introduced at Punta de la Banya (Ebro Delta) can survive there in the long term. It combines measurements of metabolic rate at different temperatures with microclimate and body temperature models.</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">## Pages</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="co">[</span><span class="ot">Microclimate</span><span class="co">](microclimate.qmd)</span>: modelled temperatures at the site, on the surface and underground, in sun and in shade.</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="co">[</span><span class="ot">Ectotherm model</span><span class="co">](ectotherm.qmd)</span>: body temperature and activity of the tortoise.</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Hermann's tortoise at Punta de la Banya"</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Mechanistic modelling of *Testudo hermanni* in the Ebro Delta"</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>Hermann's tortoise (*Testudo hermanni*) is a Mediterranean land tortoise. This</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>project, part of a Biology Final Degree Project, studies the population</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>introduced at Punta de la Banya (Ebro Delta, Catalonia).</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>The final aim is to assess whether this population can be viable. To address</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>this question, we use the R package NicheMapR to link the local climate with</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>the body temperature, activity and energy budget of the animal.</span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Data</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Workflow</span></span>
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>The <span class="in">`data/`</span> folder contains small processed datasets and saved model results (<span class="in">`.rds`</span>). Raw climate data used by the models are not stored in this repository because of their size.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>The project is built in three connected steps. First, we use a</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">microclimate model</span><span class="co">](microclimate.qmd)</span> to estimate the conditions that a</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>tortoise experiences near the ground, based on monthly average climate data.</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>Next, these conditions feed an <span class="co">[</span><span class="ot">ectotherm model</span><span class="co">](ectotherm.qmd)</span>, which</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>calculates body temperature, water loss and the hours available for basking and</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>foraging. At this stage, several parameters are still provisional.</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>Finally, a <span class="co">[</span><span class="ot">Dynamic Energy Budget model</span><span class="co">](deb.qmd)</span> describes how the tortoise</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>uses the energy from its food to grow and reproduce. For now, it has only been</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>run at a constant temperature with unlimited food, so connecting it with the</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>climate of Punta de la Banya is the next challenge.</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="fu">## Study site</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>Punta de la Banya is a sandy peninsula at the southern end of the Ebro Delta.</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>The simulations use the coordinates 40.58 ºN, 0.66 ºE.</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next steps</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Replace provisional parameters with data for *T. hermanni*.</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Run the energy budget model with the climate of Punta de la Banya.</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Gather survival information to evaluate population viability.</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>*This is a work in progress, and the results are preliminary.*</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

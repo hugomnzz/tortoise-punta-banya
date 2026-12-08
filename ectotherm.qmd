@@ -1,6 +1,158 @@
 ---
-  title: "Ectotherm model"
+title: "Ectotherm model"
+format:
+  html:
+    code-fold: true
+    code-summary: "Show code"
 ---
-  
-  Estimation of the body temperature and activity patterns of *Testudo hermanni* 
-  at Punta de la Banya using an ectotherm model (NicheMapR).
+
+Tortoises are ectotherms: their body temperature depends largely on the
+environment and on how they use it. Here we use the NicheMapR ectotherm model
+to estimate body temperature, activity and water loss of *Testudo hermanni*
+at Punta de la Banya, using the microclimate obtained previously.
+
+## Model setup
+
+We simulate an adult female of 600 g, represented as an ellipsoid. The animal
+is active during the day and can regulate its temperature by seeking shade,
+changing its orientation to the sun or using a retreat 2.5 to 20 cm deep. Its
+preferred body temperature is 30 ºC (Vujović et al. 2023), and foraging is
+only possible between 20 and 34 ºC.
+
+```{r}
+#| label: run-ectotherm
+#| message: false
+library(NicheMapR)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# Microclimate created in the microclimate page
+micro  <- readRDS("data/micro_global.rds")
+metout <- as.data.frame(micro$metout)
+
+# LIT = provisional value, to be replaced with real data
+ecto <- ectotherm(
+  # Body size, shape and surface
+  Ww_g = 600, shape = 2, shape_b = 0.5, shape_c = 0.75,   # LIT
+  pct_cond = 30, rho_body = 1000,                         # LIT
+  alpha_max = 0.85, alpha_min = 0.85,                     # LIT
+  # Thermal thresholds (ºC)
+  T_pref = 30, T_F_max = 34, T_F_min = 20,                # LIT
+  T_B_min = 15, T_RB_min = 12, CT_max = 40, CT_min = 2,   # LIT
+  # Water loss and resting metabolism (lizard values)
+  pct_wet = 0.1, pct_eyes = 0.03,                         # LIT
+  M_1 = 0.013, M_2 = 0.8, M_3 = 0.038,                    # LIT
+  # Behaviour
+  diurn = 1, nocturn = 0, crepus = 0,
+  shade_seek = 1, burrow = 1, shdburrow = 1,
+  mindepth = 2, maxdepth = 6, climb = 0, postur = 1,      # depths: LIT
+  minshades = rep(micro$minshade, each = 24),
+  maxshades = rep(micro$maxshade, each = 24)
+)
+
+environ <- as.data.frame(ecto$environ)
+masbal  <- as.data.frame(ecto$masbal)
+
+state_colours <- c("night" = "grey25", "retreat" = "grey75",
+                   "basking" = "orange", "foraging" = "forestgreen")
+
+tb_data <- environ %>%
+  mutate(
+    month = factor(rep(1:12, each = 24), levels = 1:12, labels = month.abb),
+    hour  = rep(0:23, times = 12),
+    state = case_when(
+      metout$ZEN >= 90 ~ "night",     # sun below the horizon
+      ACT == 2         ~ "foraging",
+      ACT == 1         ~ "basking",
+      TRUE             ~ "retreat"
+    ),
+    state = factor(state, levels = names(state_colours))
+  )
+```
+
+## Body temperature
+
+The model calculates body temperature every hour for an average day of each
+month. In @fig-body-temperature, colours show what the tortoise is doing and
+dashed lines mark the minimum foraging, preferred and maximum foraging
+temperatures.
+
+```{r}
+#| label: fig-body-temperature
+#| fig-cap: "Hourly body temperature and activity state in each month."
+#| fig-width: 10
+#| fig-height: 7
+ggplot(tb_data, aes(x = hour, y = TC)) +
+  geom_hline(yintercept = c(20, 30, 34), linetype = "dashed", colour = "grey40") +
+  geom_line(colour = "grey30", linewidth = 0.3) +
+  geom_point(aes(colour = state), size = 1.8) +
+  scale_colour_manual(values = state_colours, name = NULL) +
+  facet_wrap(~ month, ncol = 4) +
+  labs(x = "Hour of day", y = "Body temperature (ºC)") +
+  theme_bw()
+```
+
+## Activity patterns
+
+Activity determines when the tortoise can feed, which links this model with
+its energy budget. @fig-activity shows when each behaviour takes place during
+the year and how many hours per day are spent basking and foraging.
+
+```{r}
+#| label: fig-activity
+#| fig-cap: "Activity of *T. hermanni* through the year."
+#| fig-subcap:
+#|   - "Activity window"
+#|   - "Daily hours of activity"
+#| layout-ncol: 2
+ggplot(tb_data, aes(x = DOY, y = hour, fill = state)) +
+  geom_tile(width = 30) +
+  scale_fill_manual(values = state_colours, name = NULL) +
+  labs(x = "Day of year", y = "Hour of day") +
+  theme_bw() +
+  theme(legend.position = "bottom")
+
+activity <- tb_data %>%
+  group_by(month) %>%
+  summarise(foraging = sum(ACT == 2),
+            basking  = sum(ACT == 1)) %>%
+  pivot_longer(c(foraging, basking), names_to = "activity", values_to = "hours")
+
+ggplot(activity, aes(x = month, y = hours, fill = activity)) +
+  geom_col() +
+  scale_fill_manual(values = state_colours, name = NULL) +
+  labs(x = NULL, y = "Hours per day") +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+## Water loss
+
+Finally, the model estimates how much water is lost through breathing, the
+skin and the eyes. @fig-water-loss compares these pathways across months.
+
+```{r}
+#| label: fig-water-loss
+#| fig-cap: "Daily water loss by pathway in each month."
+masbal$month <- tb_data$month
+
+water <- masbal %>%
+  group_by(month) %>%
+  summarise(respiratory = sum(H2OResp_g),
+            cutaneous   = sum(H2OCut_g),
+            ocular      = sum(H2OEye_g)) %>%
+  pivot_longer(-month, names_to = "pathway", values_to = "water_g")
+
+ggplot(water, aes(x = month, y = water_g, fill = pathway)) +
+  geom_col() +
+  scale_fill_viridis_d(name = NULL) +
+  labs(x = NULL, y = "Water loss (g/day)") +
+  theme_bw()
+```
+
+## Limitations
+
+These results are preliminary. Several parameters are provisional, resting
+metabolism uses lizard values, and the monthly average climate does not
+represent extreme days.
