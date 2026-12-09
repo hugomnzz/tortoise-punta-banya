@@ -28,8 +28,22 @@ climate of Punta de la Banya is the next challenge.
 
 ## Study site
 
-Punta de la Banya is a sandy peninsula at the southern end of the Ebro Delta.
-The simulations use the coordinates 40.58 ºN, 0.66 ºE.
+Punta de la Banya is a sandy peninsula at the southern end of the Ebro Delta,
+connected to the rest of the delta by a narrow strip of sand. The map shows the
+point used in the simulations (40.58 ºN, 0.66 ºE).
+
+```{r}
+#| echo: false
+#| message: false
+library(leaflet)
+
+leaflet() %>%
+  addProviderTiles("Esri.WorldImagery") %>%      # satellite image
+  setView(lng = 0.66, lat = 40.58, zoom = 12) %>%
+  addCircleMarkers(lng = 0.66, lat = 40.58, radius = 7,
+                   color = "orange", fillOpacity = 0.9,
+                   popup = "Simulation point")
+```
 
 ## Next steps
 
