@@ -75,10 +75,134 @@ deb <- rundeb(
 )
 ```
 
-## Limitations
+## Growth at Punta de la Banya
 
-These results describe ideal conditions and should not be read as a prediction
-for the wild population. The parameters are defined for the species as a whole,
-some of the underlying data are guesses, and the shape factor and clutch size
-are provisional. The adult mass may be high for the western subspecies, and the
-respiration units still need to be checked.
+Now we replace the constant temperature with the climate of Punta de la Banya.
+Here the ectotherm model calculates body temperature hour by hour, and the DEB
+model uses it to grow the tortoise. The animal only feeds when it is active, so
+behaviour and energy budget are linked. We start from a hatchling and simulate
+five years of the average climate.
+
+First, we create the microclimate with one value per day. This step is slow, so
+it is run once and the result is saved.
+
+```{r}
+#| label: deb-microclimate
+#| eval: false
+library(NicheMapR)
+
+longlat <- c(0.66, 40.58)   # lon, lat
+nyear   <- 5
+
+micro_deb <- micro_global(loc = longlat, timeinterval = 365, nyear = nyear,
+                          maxshade = 50, Usrhyt = 0.05)
+saveRDS(micro_deb, "data/micro_deb.rds")
+```
+
+Next, we run the ectotherm model with the DEB switched on. Behavioural and
+thermal values are the same as in the ectotherm page (LIT = provisional). Body
+mass and respiration now come from the DEB model instead of `Ww_g` and `M_1`-`M_3`.
+
+```{r}
+#| label: deb-ectotherm
+#| message: false
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+micro <- readRDS("data/micro_deb.rds")
+
+CT_min <- 2     # LIT
+CT_max <- 40    # LIT
+
+# Parameters missing in the standard model
+if (!exists("E.Hj")) E.Hj <- E.Hb
+if (!exists("E.He")) E.He <- E.Hb
+if (!exists("L.j"))  L.j  <- L.b
+if (!exists("f"))    f    <- 1
+if (!exists("T.L"))  T.L  <- CT_min + 273.15
+if (!exists("T.H"))  T.H  <- CT_max + 273.15
+if (!exists("T.AL")) T.AL <- 5e4
+if (!exists("T.AH")) T.AH <- 9e4
+
+p.Xm   <- p.Am / kap.X * 10   # large relative to p.Am, since a stomach model is used
+z.mult <- 1
+
+# Initial state: hatchling
+V_init   <- L.b^3
+E_init   <- E.m
+E_H_init <- E.Hb
+stage    <- 1
+
+ecto_deb <- ectotherm(
+  DEB = 1, viviparous = 0, clutchsize = 7, z.mult = z.mult,   # clutch size: LIT
+  # Shape and behaviour (as in the ectotherm page)
+  shape = 2, shape_b = 0.5, shape_c = 0.75, pct_cond = 30,    # LIT
+  alpha_max = 0.85, alpha_min = 0.85,                         # LIT
+  T_F_min = 20, T_F_max = 34, T_B_min = 15, T_RB_min = 12,    # LIT
+  T_pref = 30, CT_max = CT_max, CT_min = CT_min,              # LIT
+  pct_wet = 0.1, pct_eyes = 0.03,                             # LIT
+  diurn = 1, nocturn = 0, crepus = 0,
+  shade_seek = 1, burrow = 1, shdburrow = 1,
+  mindepth = 2, maxdepth = 6, climb = 0, postur = 1,
+  # DEB parameters from Add-my-Pet
+  z = z * z.mult, del_M = del.M, p_Xm = p.Xm, kap_X = kap.X,
+  v = v / 24, kap = kap, p_M = p.M / 24, E_G = E.G, kap_R = kap.R,
+  k_J = k.J / 24, E_Hb = E.Hb * z.mult^3, E_Hj = E.Hj * z.mult^3,
+  E_Hp = E.Hp * z.mult^3, E_He = E.He * z.mult^3,
+  h_a = h.a / (24^2), s_G = s.G,
+  T_REF = T.ref, T_A = T.A, T_AL = T.AL, T_AH = T.AH, T_L = T.L, T_H = T.H,
+  E_0 = E.0 * z.mult^4, f = f,
+  d_V = d.V, d_E = d.E, d_Egg = d.E,
+  mu_X = mu.X, mu_E = mu.E, mu_V = mu.V, mu_P = mu.P, kap_X_P = kap.P,
+  n_X = c(n.CX, n.HX, n.OX, n.NX), n_E = c(n.CE, n.HE, n.OE, n.NE),
+  n_V = c(n.CV, n.HV, n.OV, n.NV), n_P = c(n.CP, n.HP, n.OP, n.NP),
+  n_M_nitro = c(n.CN, n.HN, n.ON, n.NN),
+  L_b = L.b, V_init = V_init, E_init = E_init, E_H_init = E_H_init, stage = stage
+)
+
+debout   <- as.data.frame(ecto_deb$debout)
+yearsout <- as.data.frame(ecto_deb$yearsout)
+```
+
+@fig-deb-climate shows how the tortoise grows under this climate.
+
+```{r}
+#| label: fig-deb-climate
+#| fig-cap: "Predicted wet mass and length at Punta de la Banya (average climate)."
+#| fig-width: 9
+#| fig-height: 4
+len_col <- intersect(c("L_W", "LENGTH"), names(debout))[1]   # length in mm
+
+growth <- data.frame(
+  year   = seq_len(nrow(debout)) / (24 * 365),
+  mass   = debout$WETMASS,
+  length = debout[[len_col]] / 10
+) %>%
+  pivot_longer(c(mass, length), names_to = "variable", values_to = "value") %>%
+  mutate(variable = recode(variable, mass = "Wet mass (g)",
+                           length = "Length (cm)"))
+
+ggplot(growth, aes(x = year, y = value)) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~ variable, scales = "free_y") +
+  labs(x = "Age (years)", y = NULL) +
+  theme_bw()
+```
+
+The yearly summary gives the hours of basking and foraging, the clutches laid and
+the survival probability.
+
+```{r}
+#| label: tbl-deb-years
+#| tbl-cap: "Yearly summary of the simulation."
+yearsout <- yearsout %>%
+  mutate(Bsk    = Bsk    - lag(Bsk,    default = 0),
+         Forage = Forage - lag(Forage, default = 0))
+knitr::kable(
+  yearsout[, c("YEAR", "MaxWgt", "MaxLen", "Bsk", "Forage", "Clutch", "surviv")],
+  col.names = c("Year", "Max. mass (g)", "Max. length (mm)",
+                "Basking (h)", "Foraging (h)", "Clutches", "Survival"),
+  digits = 2
+)
+```
