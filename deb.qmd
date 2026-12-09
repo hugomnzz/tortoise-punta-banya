@@ -206,3 +206,5 @@ knitr::kable(
   digits = 2
 )
 ```
+
+##Limitations
