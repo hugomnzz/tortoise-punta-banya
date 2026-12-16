@@ -81,7 +81,7 @@ Now we replace the constant temperature with the climate of Punta de la Banya.
 Here the ectotherm model calculates body temperature hour by hour, and the DEB
 model uses it to grow the tortoise. The animal only feeds when it is active, so
 behaviour and energy budget are linked. We start from a hatchling and simulate
-five years of the average climate.
+30 years of the average climate.
 
 First, we create the microclimate with one value per day. This step is slow, so
 it is run once and the result is saved.
@@ -92,11 +92,11 @@ it is run once and the result is saved.
 library(NicheMapR)
 
 longlat <- c(0.66, 40.58)   # lon, lat
-nyear   <- 5
+nyear   <- 30
 
 micro_deb <- micro_global(loc = longlat, timeinterval = 365, nyear = nyear,
                           maxshade = 50, Usrhyt = 0.05)
-saveRDS(micro_deb, "data/micro_deb.rds")
+saveRDS(micro_deb, "data/micro_deb30.rds")
 ```
 
 Next, we run the ectotherm model with the DEB switched on. Behavioural and
@@ -110,7 +110,7 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 
-micro <- readRDS("data/micro_deb.rds")
+micro <- readRDS("data/micro_deb30.rds")
 
 CT_min <- 2     # LIT
 CT_max <- 40    # LIT
@@ -162,47 +162,93 @@ ecto_deb <- ectotherm(
 )
 
 debout   <- as.data.frame(ecto_deb$debout)
+masbal   <- as.data.frame(ecto_deb$masbal)
 yearsout <- as.data.frame(ecto_deb$yearsout)
 ```
 
-@fig-deb-climate shows how the tortoise grows under this climate.
+@fig-deb-climate shows the same four panels as the constant-temperature
+simulation, now under the climate of Punta de la Banya. Values are daily means
+of the hourly output. The dashed lines mark birth and the start of the adult
+stage.
 
 ```{r}
 #| label: fig-deb-climate
-#| fig-cap: "Predicted wet mass and length at Punta de la Banya (average climate)."
-#| fig-width: 9
-#| fig-height: 4
-len_col <- intersect(c("L_W", "LENGTH"), names(debout))[1]   # length in mm
+#| fig-cap: "DEB predictions at Punta de la Banya (average climate): wet mass, length, cumulative assimilation and respiration."
+#| fig-width: 12
+#| fig-height: 7
+day   <- ceiling(seq_len(nrow(debout)) / 24)          # hour -> day
+daily <- function(x) as.numeric(tapply(x, day, mean))
+age   <- seq_along(unique(day))
 
-growth <- data.frame(
-  year   = seq_len(nrow(debout)) / (24 * 365),
-  mass   = debout$WETMASS,
-  length = debout[[len_col]] / 10
-) %>%
-  pivot_longer(c(mass, length), names_to = "variable", values_to = "value") %>%
-  mutate(variable = recode(variable, mass = "Wet mass (g)",
-                           length = "Length (cm)"))
+# Wet mass layers (stacked from structure to reproductive buffer)
+structure <- daily(debout$V)                           # assumes 1 g/cm3
+reserve   <- daily(debout$WETMASS - debout$V - debout$WETGONAD - debout$WETGUT)
+gut       <- daily(debout$WETGUT)
+gonad     <- daily(debout$WETGONAD)
 
-ggplot(growth, aes(x = year, y = value)) +
-  geom_line(linewidth = 0.8) +
-  facet_wrap(~ variable, scales = "free_y") +
-  labs(x = "Age (years)", y = NULL) +
-  theme_bw()
+l_reserve <- structure + reserve
+l_gut     <- l_reserve + gut
+l_repro   <- l_gut + gonad
+
+adult_day <- which(daily(debout$STAGE) >= 3)[1]
+
+par(mfrow = c(2, 2))
+
+# 1. Growth, weight
+plot(age, l_repro, type = "l", col = "pink", lwd = 1.5,
+     xlab = "Age (days)", ylab = "Wet mass (g)", main = "Growth, weight")
+lines(age, l_gut,     col = "firebrick")
+lines(age, l_reserve, col = "grey")
+lines(age, structure, col = "darkgreen")
+abline(v = c(0, age[adult_day]), lty = 2, col = "grey")
+legend("topleft", bty = "n", lty = 1,
+       legend = c("repro. buffer", "food in gut", "reserve", "structure"),
+       col = c("pink", "firebrick", "grey", "darkgreen"))
+
+# 2. Growth, length
+plot(age, daily(debout$L_W) / 10, type = "l", lwd = 1.5,
+     xlab = "Age (days)", ylab = "Length (cm)", main = "Growth, length")
+abline(v = c(0, age[adult_day]), lty = 2, col = "grey")
+
+# 3. Cumulative assimilation (stands in for food intake)
+plot(seq_len(nrow(debout)) / 24, cumsum(debout$p_A) / 1000, type = "l", lwd = 1.5,
+     xlab = "Age (days)", ylab = "Cumulative assimilation (kJ)",
+     main = "Assimilation")
+abline(v = c(0, age[adult_day]), lty = 2, col = "grey")
+
+# 4. Respiration against wet mass (yearly means)
+if ("O2_ml" %in% names(masbal)) {
+  mass_y <- as.numeric(tapply(debout$WETMASS, debout$YEAR, mean))
+  o2_y   <- as.numeric(tapply(masbal$O2_ml,   debout$YEAR, mean))
+  b      <- coef(lm(log(o2_y) ~ log(mass_y)))[2]
+  plot(mass_y, o2_y, type = "b", pch = 16,
+       xlab = "Wet mass (g)", ylab = "O2 consumption (ml/h)",
+       main = paste0("Respiration, allometric exponent = ", round(b, 3)))
+} else {
+  plot.new(); text(0.5, 0.5, "O2_ml not found in masbal")
+}
+
+par(mfrow = c(1, 1))
 ```
 
-The yearly summary gives the hours of basking and foraging, the clutches laid and
-the survival probability.
+The yearly summary (@tbl-deb-years) gives, for each of the 30 years, the maximum
+mass and length, the hours of basking and foraging, the clutches laid and the
+survival probability. Basking, foraging and clutches are values for that year
+only; survival is the cumulative probability of being alive at the end of the year.
 
 ```{r}
 #| label: tbl-deb-years
 #| tbl-cap: "Yearly summary of the simulation."
+# The model stores basking, foraging and clutches as running totals,
+# so we subtract the previous year to get the values of each year
 yearsout <- yearsout %>%
-  mutate(Bsk    = Bsk    - lag(Bsk,    default = 0),
-         Forage = Forage - lag(Forage, default = 0))
+  mutate(across(c(Bsk, Forage, Clutch), ~ .x - lag(.x, default = 0)),
+         Eggs = Clutch * 7)
+
 knitr::kable(
-  yearsout[, c("YEAR", "MaxWgt", "MaxLen", "Bsk", "Forage", "Clutch", "surviv")],
-  col.names = c("Year", "Max. mass (g)", "Max. length (mm)",
-                "Basking (h)", "Foraging (h)", "Clutches", "Survival"),
+  yearsout[, c("YEAR", "MaxWgt", "MaxLen", "Bsk", "Forage", "Clutch", "Eggs", "surviv")],
+  col.names = c("Year", "Max. mass (g)", "Max. length (mm)", "Basking (h)",
+                "Foraging (h)", "Clutches", "Eggs", "Survival"),
   digits = 2
 )
 ```

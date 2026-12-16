@@ -57,3 +57,4 @@ src/*.dll
 #Model DEB
 data/allStat.mat
 data/allStat.Rda
+data/micro_deb30.rds
