@@ -4,8 +4,8 @@
 
 # Session Data files
 .RData
-.RDataTmp
-
+.RDataTmp*
+.Rhistory
 # User-specific files
 .Ruserdata
 
