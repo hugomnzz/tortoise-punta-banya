@@ -143,3 +143,20 @@ dev.off()
 #Amb això i la reproducció, calculem λ i fem simulacions en dos escenaris, Ebro A (més supervivència juvenil) i Ebro B (menys), 
 #provant diferents percentatges d'ous que arriben a 1 any i veiem com evolucionen les poblacions.
 
+# ---- 7. Supervivència acumulada per edats ----
+edat <- 1:MAXAGE
+
+# cumprod -> multiplica cada any per tots els anteriors
+l_A <- cumprod(combine_survival(schedules[["Ebro A"]]))
+l_B <- cumprod(combine_survival(schedules[["Ebro B"]]))
+
+# Taula amb algunes edats
+data.frame(edat, l_A, l_B)[c(1, 5, 10, 20, 30, 60), ]
+
+# Gràfic on es veuen diferències entre Ebro A i B (es veu una caiguda molt gran en la)
+par(mfrow = c(1, 1))
+plot(edat, l_A, type = "l", lwd = 2, ylim = c(0, 1), col = "#3a6ea5",
+     xlab = "Edat (anys)", ylab = "Probabilitat d'arribar-hi")
+lines(edat, l_B, lwd = 2, col = "#b4553a")
+legend("topright", legend = c("Ebro A", "Ebro B"),
+       col = c("#3a6ea5", "#b4553a"), lwd = 2)
