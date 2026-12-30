@@ -10,7 +10,7 @@
 # Base R only - no packages needed.
 # =============================================================================
 
-# ---- 1. DEB life table (ages 1-30) -----------------------------------------
+# ---- 1. DEB life table (ages 1-30) ----------------------------------------- (envelliment i postes a cada edat.)
 # Cumulative survivorship and clutches per year from the NicheMapR/DEB output
 S_deb  <- c(1.00,1.00,1.00,1.00,0.99,0.99,0.99,0.99,0.98,0.97,0.97,0.96,0.95,0.94,0.93,
             0.92,0.91,0.89,0.88,0.86,0.84,0.82,0.80,0.77,0.75,0.72,0.70,0.67,0.64,0.61)
@@ -29,7 +29,8 @@ p_clutch <- rep(0, MAXAGE)
 p_clutch[1:30] <- clutch
 p_clutch[31:MAXAGE] <- mean(clutch[22:30])            # clutch frequency ages 22-30 (7/9)
 
-# ---- 2. Ebro Delta field survival schedules ---------------------------------
+# ---- 2. Ebro Delta field survival schedules --------------------------------- (prepara dos escenaris, Ebro A (juvenils sobreviuen més) i Ebro B (sobreviuen menys). 
+                                                                                #A cada edat es queda amb el valor més baix entre el camp i el DEB.)
 # s[a] = annual survival from age a-1 to a (a >= 2; egg -> age 1 is egg_surv)
 field_schedule <- function(juv, juv_ages, imm = NA, imm_ages = integer(0), adult = 0.97) {
   s <- rep(adult, MAXAGE)
@@ -137,3 +138,8 @@ for (sch in names(schedules)) {
          title = "Egg -> age-1 survival", bty = "n", cex = 0.8)
 }
 dev.off()
+
+#Explicació script curta de com ho he entés: Primer calculem la supervivència anual a cada edat, agafant el valor mínim entre el camp i el DEB. 
+#Amb això i la reproducció, calculem λ i fem simulacions en dos escenaris, Ebro A (més supervivència juvenil) i Ebro B (menys), 
+#provant diferents percentatges d'ous que arriben a 1 any i veiem com evolucionen les poblacions.
+
