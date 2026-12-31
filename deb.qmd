@@ -68,7 +68,7 @@ deb <- rundeb(
   Tbs         = rep(24, n_days),
   Xs          = rep(100, n_days),
   start.stage = 1,       # starts at birth
-  clutchsize  = 7,       # provisional value
+  clutchsize  = 3,       # value from Fernández-Chacón et al. (2011): 2.71
   mass.unit   = "g",
   length.unit = "cm",
   plot        = 1
@@ -135,7 +135,7 @@ E_H_init <- E.Hb
 stage    <- 1
 
 ecto_deb <- ectotherm(
-  DEB = 1, viviparous = 0, clutchsize = 7, z.mult = z.mult,   # clutch size: LIT
+  DEB = 1, viviparous = 0, clutchsize = 3, z.mult = z.mult,   # clutch size: Fernández-Chacón et al. (2011)
   # Shape and behaviour (as in the ectotherm page)
   shape = 2, shape_b = 0.5, shape_c = 0.75, pct_cond = 30,    # LIT
   alpha_max = 0.85, alpha_min = 0.85,                         # LIT
@@ -243,7 +243,7 @@ only; survival is the cumulative probability of being alive at the end of the ye
 # so we subtract the previous year to get the values of each year
 yearsout <- yearsout %>%
   mutate(across(c(Bsk, Forage, Clutch), ~ .x - lag(.x, default = 0)),
-         Eggs = Clutch * 7)
+         Eggs = Clutch * 3)
 
 knitr::kable(
   yearsout[, c("YEAR", "MaxWgt", "MaxLen", "Bsk", "Forage", "Clutch", "Eggs", "surviv")],
